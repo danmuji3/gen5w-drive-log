@@ -1,0 +1,52 @@
+{
+  "id": "gen5w-drive-log",
+  "name": "Gen5W Drive Log",
+  "version": "1.0.0",
+  "hmgapi": ">=1.1.0",
+  "authors": [
+    "danmuji"
+  ],
+  "license": "MIT",
+  "repo": "https://github.com/danmuji3/gen5w-drive-log",
+  "description": "운행기록부: 시동을 걸면 운행(시간·계기판 거리·출발/도착 위치)을 자동 기록하고, 국세청 업무용승용차 운행기록부 양식으로 USB 에 내보냅니다. 경로는 기록하지 않고 차량 명령도 보내지 않습니다.",
+  "system": {
+    "model": [
+      "CEEV",
+      "NEEV",
+      "NEEV23",
+      "NEEV23SE"
+    ],
+    "region": [
+      "KOR"
+    ]
+  },
+  "apps": [
+    {
+      "apk": "app/DriveLog.apk",
+      "package": "kr.danmuji.drivelog"
+    }
+  ],
+  "provides": {
+    "launcher": [
+      {
+        "package": "kr.danmuji.drivelog",
+        "class": ".MainActivity",
+        "title": "운행기록부"
+      }
+    ]
+  },
+  "vehicle": {
+    "read": [
+      "odometer",
+      "power",
+      "hv.ready",
+      "gear.park",
+      "parked",
+      "speed",
+      "moving"
+    ]
+  },
+  "usb": [
+    "Gen5W-DriveLog"
+  ]
+}

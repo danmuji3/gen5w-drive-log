@@ -1,7 +1,7 @@
 {
   "id": "gen5w-drive-log",
   "name": "Gen5W Drive Log",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "hmgapi": ">=1.1.0",
   "authors": [
     "danmuji"
@@ -31,7 +31,11 @@
       {
         "package": "kr.danmuji.drivelog",
         "class": ".MainActivity",
-        "title": "운행기록부"
+        "title": "운행기록부",
+        "icon": "icon/icon.png",
+        "icon_night": "icon/icon_night.png",
+        "icon_disabled": "icon/icon_disabled.png",
+        "icon_disabled_night": "icon/icon_disabled_night.png"
       }
     ]
   },

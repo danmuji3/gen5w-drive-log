@@ -17,6 +17,10 @@
 - 차량 명령은 보내지 않습니다. HMG-API 로 **읽기만** 합니다 (`odometer`, `power`, `hv.ready` 등)
 - 기록은 차 안에만 저장되고, USB 로만 꺼낼 수 있습니다 (인터넷을 쓰지 않습니다)
 
+### 앱 메뉴 아이콘
+
+<img src="icon/icon_night.png" width="66"> <img src="icon/icon.png" width="66">  문서와 위치 핀 — 순정 앱 메뉴와 같은 그라데이션(주간·야간·비활성)
+
 ### 필요한 것
 
 - NEMESIS 1.17 이상, **HMG-API 1.1.0 이상**

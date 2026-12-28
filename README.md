@@ -39,6 +39,12 @@
 운행 중에는 지도 위에 「● 업무 · 18.6 km」 같은 작은 표시가 뜹니다. 누르면 용도를 바로 바꾸고,
 2초 꾹 누르면 옮길 수 있습니다.
 
+**운행 기록**과 **지도 위 운행 표시**는 「지금 운행」 탭 아래와 설정에서 각각 켜고 끌 수 있고, 표시 크기는 작게(기본)·중간·크게 중에서 고릅니다.
+기록을 끄면 시동·거리를 읽지 않고, 운행 중에 끄면 거기까지 저장합니다.
+
+계기판 누적거리를 1km 단위로만 주는 차(아이오닉 6 확인)에서는 양식의 거리는 계기판 값으로 쓰고,
+운행 중 표시와 짧은 운행 판단에는 GPS 거리도 함께 봅니다.
+
 ### 위치 이름
 
 출발·도착 좌표는 다음 순서로 이름을 붙입니다.
@@ -117,6 +123,9 @@ it to USB in the format of Korea's National Tax Service **business-vehicle drivi
 - Trips under **0.5 km** are dropped; restarting within **10 min** with the same purpose continues the previous trip
 - Purpose: weekend = personal (off by default) → weekday commute hours → default purpose
 - A small on-map chip shows the current trip; tap to change the purpose, hold 2 s to move it
+- Trip recording and the on-map chip can each be turned on/off (bottom of «Now» and in Settings); chip size small (default) · medium · large
+- Where the odometer comes in whole km (seen on Ioniq 6), the form uses the odometer, while the live chip
+  and the short-trip check also use GPS distance
 
 ### Place names
 

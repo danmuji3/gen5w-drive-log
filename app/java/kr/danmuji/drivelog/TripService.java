@@ -78,7 +78,7 @@ public class TripService extends Service implements LocationListener {
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_REFRESH.equals(intent.getAction())) {
-            ui.post(new Runnable() { public void run() { startGps(); updateChip(); } });
+            ui.post(new Runnable() { public void run() { startGps(); hideChip(); updateChip(); } });   // 크기 바뀌면 새로 그림
         }
         return START_STICKY;
     }
@@ -96,7 +96,7 @@ public class TripService extends Service implements LocationListener {
 
     private void startGps() {
         try { lm.removeUpdates(this); } catch (Exception ignored) {}
-        if (!prefs.locationOn()) { last = null; return; }
+        if (!prefs.locationOn() || !prefs.recordOn()) { last = null; return; }
         try {
             Location l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             if (l != null && last == null) last = l;
@@ -131,6 +131,12 @@ public class TripService extends Service implements LocationListener {
     private void step() {
         long now = System.currentTimeMillis();
         cleanupDaily(now);
+        if (!prefs.recordOn()) {                              // 기록 끔: 열린 운행만 닫고 아무것도 안 읽음
+            Db.Trip o = db.openTrip();
+            if (o != null) finish(o, true);
+            current = null;
+            return;
+        }
         Car.State s = Car.read();
         if (s.error != null || s.unknown()) return;          // HMG-API 를 못 읽으면 아무것도 안 함
 
@@ -182,7 +188,7 @@ public class TripService extends Service implements LocationListener {
         t.open = false;
         current = null;
         lastForDist = null;
-        if (!mergedThisTrip && t.km() * 10 < prefs.minDist10()) { db.delete(t.id); return; }   // 거의 안 움직임
+        if (!mergedThisTrip && t.movedKm() * 10 < prefs.minDist10()) { db.delete(t.id); return; }   // 거의 안 움직임
         db.update(t);
         mergedThisTrip = false;
         if (prefs.autoBackup()) Usb.backupQuietly(this);
@@ -240,7 +246,7 @@ public class TripService extends Service implements LocationListener {
         if (t == null || !prefs.overlayOn()) { hideChip(); return; }
         if (chipPanel == null) showChip();
         if (chip == null) return;
-        chip.setText(String.format(java.util.Locale.US, "●  %s · %.1f km", purposeName(t.purpose), t.km()));
+        chip.setText(String.format(java.util.Locale.US, "●  %s · %.1f km", purposeName(t.purpose), t.movedKm()));
         chip.setTextColor(Color.WHITE);
         android.text.SpannableString sp = new android.text.SpannableString(chip.getText());
         sp.setSpan(new android.text.style.ForegroundColorSpan(purposeColor(t.purpose)), 0, 1, 0);
@@ -251,11 +257,12 @@ public class TripService extends Service implements LocationListener {
         chipPanel = new DragPanel(this);
         chipPanel.setOrientation(LinearLayout.VERTICAL);
         chipPanel.setUnit(unit());
+        float k = prefs.chipScale();                     // 작게 1 · 중간 1.35 · 크게 1.7 (용도 선택칸은 그대로)
         chip = new TextView(this);
-        chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, u(15));
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, u(15 * k));
         chip.setTypeface(null, Typeface.BOLD);
-        chip.setPadding(u(14), u(8), u(14), u(8));
-        chip.setBackgroundDrawable(round(0xE611161C, 12));
+        chip.setPadding(u(14 * k), u(8 * k), u(14 * k), u(8 * k));
+        chip.setBackgroundDrawable(round(0xE611161C, 12 * k));
         chip.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { pick.setVisibility(pick.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); scheduleHide(); }
         });

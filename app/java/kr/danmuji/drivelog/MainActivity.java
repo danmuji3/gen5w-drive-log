@@ -132,6 +132,11 @@ public class MainActivity extends Activity {
 
     private void pageNow() {
         final Db.Trip t = db.openTrip();
+        if (!prefs.recordOn()) {
+            head("운행 기록이 꺼져 있습니다", "켜면 다음 시동부터 자동으로 기록합니다");
+            quickSwitches();
+            return;
+        }
         if (t == null) {
             head("운행 중이 아닙니다", "시동을 걸면 자동으로 기록을 시작합니다");
             Db.Trip last = db.lastClosed();
@@ -140,6 +145,7 @@ public class MainActivity extends Activity {
                 row(c, "마지막 운행", MDHM.format(new Date(last.startTs)) + " – " + HM.format(new Date(last.endTs)), valueText(km(last)));
                 row(c, "출발 → 도착", where(last.startLat, last.startLon) + " → " + where(last.endLat, last.endLon), tag(last.purpose));
             }
+            quickSwitches();
             hint("기록이 시작되지 않으면 「차량 상태」 탭에서 시동 상태(power)와 누적 주행거리(odometer)가 읽히는지 확인하세요.");
             return;
         }
@@ -147,7 +153,7 @@ public class MainActivity extends Activity {
         LinearLayout g = hbox();
         g.addView(bigCard("출발", HM.format(new Date(t.startTs)), where(t.startLat, t.startLon) + (t.startOdo >= 0 ? " · 계기판 " + Usb.odo(t.startOdo) + " km" : "")),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.2f));
-        g.addView(bigCard("지금까지 주행", km(t), ((t.endTs - t.startTs) / 60000) + "분 · " + (t.odoOk() ? "계기판 기준" : "GPS 기준")),
+        g.addView(bigCard("지금까지 주행", Usb.km1(t.movedKm()) + " km", ((t.endTs - t.startTs) / 60000) + "분 · " + (t.odoOk() ? "계기판 기준" : "GPS 기준")),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         root.addView(g);
         group("이번 운행 용도");
@@ -162,6 +168,28 @@ public class MainActivity extends Activity {
                 });
             }
         }));
+        quickSwitches();
+    }
+
+    /** 「지금 운행」 탭 아래 켜고 끄기 두 개 (설정 탭과 같은 값). */
+    private void quickSwitches() {
+        group("켜고 끄기");
+        LinearLayout c = card();
+        recordRow(c);
+        overlayRow(c);
+    }
+    private void recordRow(LinearLayout c) {
+        row(c, "운행 기록", "끄면 기록하지 않습니다. 운행 중에 끄면 거기까지 저장합니다", toggle(prefs.recordOn(), new OnToggle() {
+            public void on(boolean v) { prefs.setRecordOn(v); refreshService(); render(); } }));
+    }
+    private void overlayRow(LinearLayout c) {
+        row(c, "지도 위 운행 표시", "운행 중 떠 있는 「● 업무 · 3.2 km」 표시", toggle(prefs.overlayOn(), new OnToggle() {
+            public void on(boolean v) { prefs.setOverlayOn(v); refreshService(); } }));
+        chipSizeRow(c);
+    }
+    private void chipSizeRow(LinearLayout c) {
+        row(c, "표시 크기", null, seg(new String[] { "작게", "중간", "크게" }, new String[] { "s", "m", "l" }, prefs.chipSize(), new Pick() {
+            public void on(String v) { prefs.setChipSize(v); refreshService(); } }));
     }
 
     private View bigCard(String label, String big, String sub) {
@@ -355,6 +383,7 @@ public class MainActivity extends Activity {
 
         group("기록 규칙");
         LinearLayout r = card();
+        recordRow(r);
         row(r, "기본 용도", null, purposeSeg(prefs.defaultPurpose(), new Pick() { public void on(String v) { prefs.setDefaultPurpose(v); } }));
         row(r, "주말은 비업무로", null, toggle(prefs.weekendPersonal(), new OnToggle() { public void on(boolean v) { prefs.setWeekendPersonal(v); } }));
         row(r, "출퇴근 시간대 자동 분류", "평일 이 시간에 시작한 운행은 출·퇴근용", toggle(prefs.commuteAuto(), new OnToggle() { public void on(boolean v) { prefs.setCommuteAuto(v); } }));
@@ -369,8 +398,9 @@ public class MainActivity extends Activity {
 
         group("화면");
         LinearLayout s = card();
-        row(s, "지도 위 표시", "운행 중 작은 표시 (누르면 용도 변경, 2초 꾹 눌러 이동)", toggle(prefs.overlayOn(), new OnToggle() {
+        row(s, "지도 위 운행 표시", "운행 중 작은 표시 (누르면 용도 변경, 2초 꾹 눌러 이동)", toggle(prefs.overlayOn(), new OnToggle() {
             public void on(boolean v) { prefs.setOverlayOn(v); refreshService(); } }));
+        chipSizeRow(s);
 
         group("보관 · 백업");
         LinearLayout k = card();

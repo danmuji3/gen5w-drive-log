@@ -1,7 +1,7 @@
 {
   "id": "gen5w-drive-log",
   "name": "Gen5W Drive Log",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "hmgapi": ">=1.1.0",
   "authors": [
     "danmuji"

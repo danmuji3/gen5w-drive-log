@@ -24,6 +24,8 @@ public final class Db extends SQLiteOpenHelper {
 
         /** 주행거리 km: 계기판 값이 있으면 계기판 차이, 없으면 GPS 누적. */
         public double km() { return odoOk() ? Math.max(0, endOdo - startOdo) : gpsKm; }
+        /** 계기판과 GPS 중 큰 값. 계기판이 1km 단위(정수)로 오는 차에서 짧은 운행·운행 중 거리를 보기 위해. */
+        public double movedKm() { return Math.max(km(), gpsKm); }
         public boolean odoOk() { return startOdo >= 0 && endOdo >= 0; }
     }
 

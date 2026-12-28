@@ -43,16 +43,23 @@ public final class Prefs {
     public int pmTo()   { return i("pm_to", 20 * 60); }       public void setPmTo(int v)   { pi("pm_to", v); }
     /** 이 거리(0.1km 단위) 미만 운행은 기록 안 함. 기본 0.5km. */
     public int minDist10()          { return i("min_d10", 5); }
-    public void setMinDist10(int v) { i("min_d10", v); }
+    public void setMinDist10(int v) { pi("min_d10", v); }
     /** 시동 끈 뒤 이 시간(분) 안에 다시 켜면 앞 운행에 이어 붙임. 기본 10분. */
     public int mergeMin()          { return i("merge_min", 10); }
     public void setMergeMin(int v) { pi("merge_min", v); }
+    /** 운행 기록 자체를 켜고 끔. 끄면 시동·거리를 읽지 않고, 열려 있던 운행은 닫습니다. */
+    public boolean recordOn()          { return b("rec_on", true); }
+    public void setRecordOn(boolean v) { pb("rec_on", v); }
     public boolean locationOn()          { return b("loc_on", true); }
     public void setLocationOn(boolean v) { pb("loc_on", v); }
 
     // 화면
     public boolean overlayOn()          { return b("overlay", true); }
     public void setOverlayOn(boolean v) { pb("overlay", v); }
+    /** 지도 위 표시 크기: "s" 작게(기본) · "m" 중간 · "l" 크게. */
+    public String chipSize()          { return s("chip_size", "s"); }
+    public void setChipSize(String v) { ps("chip_size", v); }
+    public float chipScale() { String v = chipSize(); return "l".equals(v) ? 1.7f : "m".equals(v) ? 1.35f : 1f; }
     public int chipX() { return i("chip_x", 120); }
     public int chipY() { return i("chip_y", 14); }
     public void setChip(int x, int y) { p.edit().putInt("chip_x", x).putInt("chip_y", y).commit(); }

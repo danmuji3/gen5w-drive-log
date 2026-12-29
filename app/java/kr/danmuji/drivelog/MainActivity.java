@@ -73,7 +73,34 @@ public class MainActivity extends Activity {
         render();
     }
 
-    @Override protected void onResume() { super.onResume(); ui.post(live); }
+    @Override protected void onResume() { super.onResume(); ui.post(live); suggestSpot(); }
+
+    private boolean suggested;
+    /** 앱을 열 때 한 번: 자주 도착하는 곳을 장소로 등록할지 묻습니다. */
+    private void suggestSpot() {
+        if (suggested) return;
+        suggested = true;
+        new Thread(new Runnable() { public void run() {
+            final double[] s = Where.frequentSpot(db.between(0, Long.MAX_VALUE), db.places(), prefs.dismissedSpots());
+            if (s == null) return;
+            final String dong = Where.dong(MainActivity.this, s[0], s[1]);
+            ui.post(new Runnable() { public void run() {
+                if (isFinishing()) return;
+                final String key = String.format(Locale.US, "%.5f,%.5f", s[0], s[1]);
+                new AlertDialog.Builder(MainActivity.this, AlertDialog.THEME_HOLO_DARK)
+                        .setTitle("자주 가는 곳")
+                        .setMessage((dong == null ? key : dong) + " 에 " + (int) s[2] + "번 도착했습니다.\n장소로 등록하면 기록과 양식에 이 이름으로 나옵니다.")
+                        .setPositiveButton("이름 붙이기", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                            ask("장소 이름 (예: 회사, ○○거래처)", "", InputType.TYPE_CLASS_TEXT, new Answer() { public void on(String name) {
+                                if (name.length() == 0) return;
+                                db.addPlace(name, s[0], s[1], 200); toast("「" + name + "」 등록"); render();
+                            } });
+                        } })
+                        .setNegativeButton("묻지 않기", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { prefs.addDismissedSpot(key); } })
+                        .setNeutralButton("나중에", null).show();
+            } });
+        } }).start();
+    }
     @Override protected void onPause() { super.onPause(); ui.removeCallbacks(live); }
 
     /** 「지금 운행」 탭은 5초마다 새로 그립니다. */
@@ -279,7 +306,7 @@ public class MainActivity extends Activity {
     private void pageExport() {
         head("내보내기", "국세청 「업무용승용차 운행기록부」 양식으로 USB 에 저장합니다");
         LinearLayout c = card();
-        row(c, "기간", null, seg(new String[] { "이번 달", "지난달", "올해" }, new String[] { "0", "-1", "1" }, "" + exportRange, new Pick() {
+        row(c, "기간", "올해·지난해는 1년치를 한 파일로, 맨 아래에 연간 업무사용비율", seg(new String[] { "이번 달", "지난달", "올해", "지난해" }, new String[] { "0", "-1", "1", "2" }, "" + exportRange, new Pick() {
             public void on(String v) { exportRange = Integer.parseInt(v); }
         }));
         row(c, "USB 로 저장", "USB 의 " + Usb.FOLDER + " 폴더에 양식 CSV 와 운행별 기록 CSV 를 씁니다 (엑셀에서 열림)", smallBtn("저장", new View.OnClickListener() {
@@ -301,8 +328,8 @@ public class MainActivity extends Activity {
 
     private void doExport() {
         final long from, to; final String title;
-        if (exportRange == 1) {
-            Calendar c = Calendar.getInstance(); int y = c.get(Calendar.YEAR);
+        if (exportRange == 1 || exportRange == 2) {
+            Calendar c = Calendar.getInstance(); int y = c.get(Calendar.YEAR) - (exportRange == 2 ? 1 : 0);
             c.clear(); c.set(y, 0, 1); from = c.getTimeInMillis(); c.set(y + 1, 0, 1); to = c.getTimeInMillis(); title = y + "년";
         } else {
             long[] m = Usb.month(exportRange); from = m[0]; to = m[1];

@@ -45,6 +45,10 @@
 계기판 누적거리를 1km 단위로만 주는 차(아이오닉 6 확인)에서는 양식의 거리는 계기판 값으로 쓰고,
 운행 중 표시와 짧은 운행 판단에는 GPS 거리도 함께 봅니다.
 
+**연간 내보내기** — 「올해」·「지난해」를 고르면 1년치를 한 파일로 저장하고, 맨 아래에 연간 총주행거리·업무용 사용거리·업무사용비율을 적습니다.
+
+**자주 가는 곳 제안** — 등록하지 않은 곳(반경 200m)에 3번 이상 도착하면, 앱을 열 때 「장소로 등록할까요?」를 묻습니다. 「묻지 않기」를 고르면 그곳은 다시 묻지 않습니다.
+
 ### 위치 이름
 
 출발·도착 좌표는 다음 순서로 이름을 붙입니다.
@@ -126,6 +130,9 @@ it to USB in the format of Korea's National Tax Service **business-vehicle drivi
 - Trip recording and the on-map chip can each be turned on/off (bottom of «Now» and in Settings); chip size small (default) · medium · large
 - Where the odometer comes in whole km (seen on Ioniq 6), the form uses the odometer, while the live chip
   and the short-trip check also use GPS distance
+
+- Export this year or last year as one file, with the yearly business-use ratio at the bottom
+- Places you arrive at 3+ times (within 200 m) are suggested as saved places when you open the app
 
 ### Place names
 

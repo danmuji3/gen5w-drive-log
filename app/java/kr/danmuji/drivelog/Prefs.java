@@ -12,6 +12,10 @@ public final class Prefs {
 
     private String s(String k, String d) { return p.getString(k, d); }
     private void ps(String k, String v) { p.edit().putString(k, v).apply(); }
+
+    /** 「자주 가는 곳」 제안에서 «아니요» 한 좌표들 ("lat,lon;lat,lon"). */
+    public String dismissedSpots()        { return s("spot_no", ""); }
+    public void addDismissedSpot(String v){ ps("spot_no", dismissedSpots() + (dismissedSpots().length() > 0 ? ";" : "") + v); }
     private boolean b(String k, boolean d) { return p.getBoolean(k, d); }
     private void pb(String k, boolean v) { p.edit().putBoolean(k, v).apply(); }
     private int i(String k, int d) { return p.getInt(k, d); }

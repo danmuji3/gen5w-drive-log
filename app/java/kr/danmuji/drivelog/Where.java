@@ -46,6 +46,25 @@ public final class Where {
         return 2 * r * Math.asin(Math.sqrt(a));
     }
 
+    /** 자주 도착하는 곳 (등록 장소·거절한 곳이 아닌 200m 안에 3번 이상). 없으면 null. {lat, lon, 횟수} */
+    public static double[] frequentSpot(List<Db.Trip> trips, List<Db.Place> places, String dismissed) {
+        java.util.List<double[]> no = new java.util.ArrayList<double[]>();
+        for (String s : dismissed.split(";")) { String[] a = s.split(","); if (a.length == 2) try { no.add(new double[] { Double.parseDouble(a[0]), Double.parseDouble(a[1]) }); } catch (NumberFormatException ignored) {} }
+        java.util.List<double[]> pts = new java.util.ArrayList<double[]>();
+        for (Db.Trip t : trips) if (!t.open && !Double.isNaN(t.endLat)) pts.add(new double[] { t.endLat, t.endLon });
+        double[] best = null; int bestN = 2;
+        for (double[] c : pts) {
+            if (place(places, c[0], c[1]) != null) continue;
+            boolean skip = false;
+            for (double[] d : no) if (meters(c[0], c[1], d[0], d[1]) <= 300) { skip = true; break; }
+            if (skip) continue;
+            int n = 0; double sl = 0, so = 0;
+            for (double[] o : pts) if (meters(c[0], c[1], o[0], o[1]) <= 200) { n++; sl += o[0]; so += o[1]; }
+            if (n > bestN) { bestN = n; best = new double[] { sl / n, so / n, n }; }
+        }
+        return best;
+    }
+
     /** 이 좌표의 등록 장소 이름, 없으면 null. */
     public static String place(List<Db.Place> places, double lat, double lon) {
         Db.Place best = null; double bd = Double.MAX_VALUE;

@@ -492,13 +492,14 @@ public class MainActivity extends Activity {
     private void readCar() {
         new Thread(new Runnable() { public void run() {
             final String raw = Car.raw();
+            final String direct = DirectCar.test();
             final Location l = lastLocation();
             ui.post(new Runnable() { public void run() {
                 if (carText == null) return;
                 String gps = l == null ? "GPS = 아직 위치 없음"
                         : String.format(Locale.US, "GPS = %.5f, %.5f (±%.0fm) · %s", l.getLatitude(), l.getLongitude(), l.getAccuracy(),
                           nz(Where.label(MainActivity.this, db.places(), l.getLatitude(), l.getLongitude())));
-                carText.setText(raw + "\n" + gps);
+                carText.setText(raw + "\n" + gps + "\n\n" + direct);
             } });
         } }).start();
     }

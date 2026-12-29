@@ -2,3 +2,4 @@
 1.0.2 | First version: auto trip log, NTS business-car log export
 1.0.3 | Last-year export, frequent-place suggestions
 1.0.4 | Vehicle tab: direct-read test (diagnostics)
+1.0.5 | USB save: write to disk at once, make the folder if missing

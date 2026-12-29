@@ -7,7 +7,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStreamReader;
+import java.io.IOException;
 import java.io.OutputStreamWriter;
+import java.io.SyncFailedException;
 import java.io.Writer;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -20,7 +22,7 @@ import java.util.Map;
 
 /**
  * USB 내보내기·백업.
- * USB 의 «Gen5W-DriveLog» 폴더는 HMG-API 가 알려 줍니다 (mod.json "usb"). 꽂혀 있지 않으면 null.
+ * USB 의 «Gen5W-DriveLog» 폴더는 HMG-API 가 알려 줍니다 (mod.json "usb"). 폴더가 아직 없으면 /storage/usbN 을 직접 찾아 만들고, 못 찾으면 null.
  * 파일은 엑셀에서 한글이 깨지지 않게 UTF-8 BOM 을 붙인 CSV 로 씁니다.
  */
 public final class Usb {
@@ -46,7 +48,37 @@ public final class Usb {
                 if (p.startsWith("/")) { File f = new File(p); f.mkdirs(); if (f.isDirectory()) return f; }
             }
         } catch (Exception ignored) {}
+        // HMG-API 는 USB 에 폴더가 이미 있을 때만 알려 줍니다. 없으면 꽂힌 USB 를 직접 찾아 폴더를 만들어 봅니다.
+        for (String m : MOUNTS) {
+            File root = new File(m);
+            if (!root.isDirectory() || !mounted(m)) continue;     // 빈 자리(꽂힌 USB 없음)에는 만들지 않음
+            File f = new File(root, FOLDER);
+            if (!f.exists()) f.mkdirs();
+            if (f.isDirectory()) return f;
+        }
         return null;
+    }
+
+    static final String[] MOUNTS = { "/storage/usb0", "/storage/usb1", "/storage/usb2" };
+
+    /** /proc/mounts 에 그 USB 자리(또는 /mnt/media_rw 쪽 같은 이름)가 있으면 꽂혀 있는 것. */
+    static boolean mounted(String m) {
+        String name = m.substring(m.lastIndexOf('/') + 1);
+        try {
+            BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream("/proc/mounts"), "UTF-8"));
+            try {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    if (line.contains(" " + m + " ") || line.contains(" /mnt/media_rw/" + name + " ")) return true;
+                }
+            } finally { r.close(); }
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    /** USB 폴더를 못 찾았을 때 안내. */
+    static String noUsb() {
+        return "USB 가 꽂혀 있지 않거나 USB 에 폴더를 만들 수 없습니다. PC 에서 USB 맨 위에 " + FOLDER + " 폴더를 만들어 꽂아 주세요";
     }
 
     static String csv(String s) {
@@ -59,9 +91,20 @@ public final class Usb {
     static String odo(double v) { return v < 0 ? "" : (v == Math.floor(v) ? String.valueOf((long) v) : km1(v)); }
 
     private static Writer open(File f) throws Exception {
-        FileOutputStream o = new FileOutputStream(f);
+        final FileOutputStream o = new FileOutputStream(f);
         o.write(new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF });
-        return new OutputStreamWriter(o, "UTF-8");
+        return new OutputStreamWriter(o, "UTF-8") {
+            @Override public void close() throws IOException {
+                // USB(FAT)는 쓴 내용을 메모리에 모아 두었다 나중에 씁니다. 닫을 때 바로 써 두어야
+                // 저장 직후 USB 를 빼도 0바이트 파일이 되지 않습니다.
+                try {
+                    flush();
+                    try { o.getFD().sync(); } catch (SyncFailedException ignored) {}
+                } finally {
+                    super.close();
+                }
+            }
+        };
     }
 
     // ── 국세청 양식 ─────────────────────────────────────────────────────────
@@ -69,7 +112,7 @@ public final class Usb {
     /** [from,to) 기간을 국세청 업무용승용차 운행기록부 양식 + 운행별 원본으로 저장. 저장한 파일 이름들. */
     public static List<File> export(Context c, long from, long to, String title) throws Exception {
         File dir = folder();
-        if (dir == null) throw new Exception("USB 가 꽂혀 있지 않거나 HMG-API 가 USB 를 알려 주지 않습니다");
+        if (dir == null) throw new Exception(noUsb());
         Prefs p = new Prefs(c);
         List<Db.Trip> trips = Db.get(c).between(from, to);
         List<Db.Place> places = Db.get(c).places();
@@ -143,7 +186,7 @@ public final class Usb {
     /** 전체 기록을 USB 백업 파일로 (기계가 다시 읽는 형식). 성공하면 파일. */
     public static File backup(Context c) throws Exception {
         File dir = folder();
-        if (dir == null) throw new Exception("USB 가 꽂혀 있지 않습니다");
+        if (dir == null) throw new Exception(noUsb());
         File f = new File(dir, BACKUP);
         Writer w = open(f);
         w.write("#drivelog-backup v1\n");
@@ -166,7 +209,7 @@ public final class Usb {
     /** USB 백업 파일에서 없는 운행·장소만 되살립니다. 되살린 운행 수. */
     public static int restore(Context c) throws Exception {
         File dir = folder();
-        if (dir == null) throw new Exception("USB 가 꽂혀 있지 않습니다");
+        if (dir == null) throw new Exception(noUsb());
         File f = new File(dir, BACKUP);
         if (!f.isFile()) throw new Exception("USB 의 " + FOLDER + " 폴더에 " + BACKUP + " 가 없습니다");
         BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(f), "UTF-8"));

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="kr.danmuji.drivelog"
-    android:versionCode="6"
-    android:versionName="1.0.5">
+    android:versionCode="7"
+    android:versionName="1.0.6">
 
     <!-- targetSdk 19: 위치·오버레이 권한이 설치 시점에 함께 붙습니다. -->
     <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19" />

@@ -6,7 +6,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 /**
- * 시험용: HMG-API 없이 차 서비스에서 직접 읽어 봅니다 (읽기만, 명령 없음).
+ * HMG-API 없이 차 서비스에서 직접 읽습니다 (읽기만, 명령 없음).
+ * read() 는 HMG-API 로 못 읽을 때 기록용으로, test() 는 차량 상태 탭 진단용으로 씁니다.
  * HMG-API 가 쓰는 것과 같은 곳: com.hkmc.Service.HEV_SERVICE 의 IHEVService.getHEVStatus(HEVFlag)
  *  - ODOMETER: 0.1 km 단위, 0xffff 는 «값 없음»
  *  - EV_RDY  : EV ready
@@ -14,6 +15,32 @@ import java.lang.reflect.Method;
  */
 final class DirectCar {
     private DirectCar() {}
+
+    /** 기록용 값. 못 읽은 항목은 -1. */
+    static final class Values {
+        int odo = -1;       // 0.1 km 단위 원본
+        int ready = -1;     // EV ready: 1 / 0
+    }
+
+    /** 직접 읽기. 서비스에 닿지 못하면 null. */
+    static Values read() {
+        try {
+            String name = (String) Class.forName("com.hkmc.Service").getField("HEV_SERVICE").get(null);
+            IBinder bind = (IBinder) Class.forName("android.os.ServiceManager").getMethod("getService", String.class).invoke(null, name);
+            if (bind == null) return null;
+            Object hev = Class.forName("com.hkmc.hev.IHEVService$Stub").getMethod("asInterface", IBinder.class).invoke(null, bind);
+            Method get = Class.forName("com.hkmc.hev.IHEVService").getMethod("getHEVStatus", int.class);
+            Class<?> flag = Class.forName("com.hkmc.hev.HEVManager$HEVFlag");
+            Values v = new Values();
+            int odo = num(get.invoke(hev, flag.getField("ODOMETER").getInt(null)));
+            if (odo >= 0 && odo != 0xffff) v.odo = odo;
+            int rdy = num(get.invoke(hev, flag.getField("EV_RDY").getInt(null)));
+            if (rdy == 0 || rdy == 1) v.ready = rdy;
+            return v;
+        } catch (Throwable e) {
+            return null;
+        }
+    }
 
     static String test() {
         StringBuilder b = new StringBuilder("[직접 읽기 시험 · HMG-API 없이]\n");

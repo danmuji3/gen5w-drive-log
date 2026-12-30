@@ -1,6 +1,6 @@
 package kr.danmuji.drivelog;
 
-/** HMG-API 에서 읽는 차량 값. 호출이 블로킹이라 작업 스레드에서만 씁니다. */
+/** HMG-API 에서 읽는 차량 값 (못 읽으면 차 서비스에서 직접). 호출이 블로킹이라 작업 스레드에서만 씁니다. */
 public final class Car {
     private Car() {}
 
@@ -33,7 +33,18 @@ public final class Car {
         } catch (Exception e) {
             s.error = e.getMessage();
         }
+        if (s.error != null || s.unknown() || s.odo < 0) direct(s);
         return s;
+    }
+
+    /** HMG-API 로 못 읽은 시동·계기판 값을 직접 읽기로 채웁니다. 하나라도 채우면 오류를 지웁니다. */
+    private static void direct(State s) {
+        DirectCar.Values d = DirectCar.read();
+        if (d == null) return;
+        boolean filled = false;
+        if (s.unknown() && d.ready >= 0) { s.hvReady = String.valueOf(d.ready); filled = true; }
+        if (s.odo < 0 && d.odo >= 0) { s.odo = d.odo / 10.0; s.odoRaw = String.valueOf(s.odo); filled = true; }
+        if (filled) s.error = null;
     }
 
     /** 차량 상태 탭용 원본 값 한 줄씩. */

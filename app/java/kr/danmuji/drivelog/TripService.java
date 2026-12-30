@@ -30,6 +30,7 @@ import java.util.Calendar;
  * 운행 자동 기록.
  *
  *  - 10초마다 HMG-API 로 시동(power, 없으면 hv.ready)과 누적 주행거리(odometer)를 읽습니다.
+ *    HMG-API 로 못 읽으면 차 서비스에서 직접 읽습니다 (DirectCar).
  *  - 시동이 켜지면 운행을 열고, 꺼지면 닫습니다. 열려 있는 동안 끝 값(시각·계기판·위치)을 계속 덮어써
  *    갑자기 전원이 끊겨도 마지막 값이 남습니다.
  *  - 시동 끈 뒤 «이어 붙이기» 분 안에 다시 켜고 용도가 같으면 앞 운행에 이어 붙입니다.
@@ -138,7 +139,7 @@ public class TripService extends Service implements LocationListener {
             return;
         }
         Car.State s = Car.read();
-        if (s.error != null || s.unknown()) return;          // HMG-API 를 못 읽으면 아무것도 안 함
+        if (s.error != null || s.unknown()) return;          // HMG-API·직접 읽기 모두 못 읽으면 아무것도 안 함
 
         Db.Trip open = db.openTrip();
         long gap = prefs.mergeMin() * 60000L;

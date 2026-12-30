@@ -30,7 +30,7 @@
 
 | 항목 | 내용 (설정에서 변경) |
 |---|---|
-| 운행 시작·끝 | HMG-API `power` (없으면 `hv.ready`) 로 시동 켜짐·꺼짐 판단 |
+| 운행 시작·끝 | HMG-API `power` (없으면 `hv.ready`) 로 시동 켜짐·꺼짐 판단. HMG-API 로 못 읽으면 차 서비스에서 시동(EV ready)·계기판 거리를 직접 읽음 |
 | 주행거리 | 계기판 누적 주행거리(`odometer`) 차이. 읽히지 않으면 GPS 로 잰 거리로 대신 (화면에 기준 표시) |
 | 짧은 운행 | **0.5km 미만**은 기록하지 않음 (0.3 / 0.5 / 1km) |
 | 잠깐 멈춤 | 시동 끈 뒤 **10분 안에** 다시 켜고 용도가 같으면 앞 운행에 이어 붙임 (5 / 10 / 15 / 30분) |
@@ -122,7 +122,7 @@ it to USB in the format of Korea's National Tax Service **business-vehicle drivi
 
 ### Rules
 
-- Trip start/end: HMG-API `power` (falls back to `hv.ready`)
+- Trip start/end: HMG-API `power` (falls back to `hv.ready`). If HMG-API can't be read, EV ready and the odometer are read directly from the car service
 - Distance: odometer difference; GPS distance is used only when `odometer` can't be read (shown on screen)
 - Trips under **0.5 km** are dropped; restarting within **10 min** with the same purpose continues the previous trip
 - Purpose: weekend = personal (off by default) → weekday commute hours → default purpose
